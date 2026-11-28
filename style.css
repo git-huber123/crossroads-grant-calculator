@@ -6,11 +6,36 @@
   color: transparent !important;
 }
 
+.white-text {
+  color: white;
+}
+
+.popupAreaWrapper {
+  gap: 10px;
+  justify-content: center;
+  display: flex;
+  align-items: center;
+  flex-direction: row;
+}
+
+.mainPopupWrapper {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  flex-direction: column;
+  gap: 10px;
+}
+
 #header-btns {
   display: grid;
   grid-template-columns: repeat(4, 1fr);
   gap: 20px;
   height: 10vh;
+}
+
+#color-preview {
+  width: 5vw;
+  height: 5vh;
 }
 
 .calendar-div {
@@ -37,7 +62,7 @@
   gap: 20px;
 }
 
-.fillerCalenderCell {
+.fillerCalendarCell {
   background-color: transparent;
   color: transparent;
 }
@@ -61,7 +86,7 @@
   height: 5vh;
 }
 
-#createPopup {
+.popup {
   padding: 15px;
   position: fixed;
   z-index: 1000;

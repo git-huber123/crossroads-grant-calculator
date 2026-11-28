@@ -86,16 +86,55 @@
         <button onclick="useCalendarTool('assign')">Assign day types</button>
         <button onclick="useCalendarTool('calculate')">Fill in the variable day amounts</button>
         <button onclick="useCalendarTool('deadline')">Assign a deadline to buy an item</button>
-        <button onclick="useCalendarTool('delete')">Reset a day</button>
+        <button onclick="useCalendarTool('reset')">Reset a day</button>
       </div>
       <div class="calendar-div" id="november-div"></div>
       <div class="calendar-div" id="december-div"></div>
       <div class="calendar-div" id="january-div"></div>
       <div class="calendar-div" id="february-div"></div>
       <div class="calendar-div" id="march-div"></div>
-      <div id="createPopup" class="hidden">
+      <div class="popup hidden" id="createPopup">
         <div class="exitButtonWrapper">
-          <button onclick="exitPopup()" class="exitButton">Exit</button>
+          <button onclick="exitPopup('create')" class="exitButton">Exit</button>
+        </div>
+        <div class="mainPopupWrapper">
+          <div class="popupAreaWrapper">
+            <label for="day-creation-name" class="white-text">Name: </label>
+            <input id="day-creation-name" />
+          </div>
+          <div class="popupAreaWrapper">
+            <label for="day-creation-hours" class="white-text"
+              >How many hours you'll get on this day:
+            </label>
+            <input id="day-creation-hours" />
+          </div>
+          <div class="popupAreaWrapper">
+            <label for="day-creation-color" class="white-text">Color for the day: </label>
+            <input type="color" id="day-creation-color" value="#00bbff" />
+          </div>
+          <button id="createButton" onclick="createNewDayType()">Create</button>
+          <p id="day-creation-message"></p>
+        </div>
+      </div>
+      <div class="popup hidden" id="assignPopup">
+        <div class="exitButtonWrapper">
+          <button onclick="exitPopup('assign')" class="exitButton">Exit</button>
+        </div>
+        <div class="mainPopupWrapper">
+          <select id="selectAssign"></select>
+          <button onclick="assignChosen()">Select</button>
+          <p id="assigntext" style="color: black">Pick a valid option!</p>
+        </div>
+      </div>
+      <div class="popup hidden" id="resetPopup">
+        <div class="exitButtonWrapper">
+          <button onclick="exitPopup('reset')" class="exitButton">Exit</button>
+        </div>
+        <div class="mainPopupWrapper">
+          <h3 class="white-text">
+            This will clear the selected day type from any day you click on
+          </h3>
+          <button onclick="exitPopup('reset')" class="exitButton">Proceed</button>
         </div>
       </div>
     </div>
@@ -117,15 +156,98 @@
     </script>
 
     <script>
-      const dayTypes = {};
-      const days = {};
+      function assignChosen() {
+        const value = JSON.parse(getEl("selectAssign").value);
+        if (!value) {
+          getEl("assigntext").style.color = "red";
+          setTimeout(() => {
+            getEl("assigntext").style.color = "black";
+          }, 1500);
+          return;
+        }
+        currentDayChosen = value;
+        getEl("assignPopup").classList.add("hidden");
+        saveValues();
+      }
+      function sortLogs(type = "ascending") {
+        if (type.toLowerCase() === "descending")
+          return Object.entries(logs).sort((a, b) => Date.parse(b[0]) - Date.parse(a[0]));
+        return Object.entries(logs).sort((a, b) => Date.parse(a[0]) - Date.parse(b[0]));
+      }
+      function createNewDayType() {
+        const name = getEl("day-creation-name").value;
+        getEl("day-creation-name").value = "";
+        const hours = Number(getEl("day-creation-hours").value);
+        getEl("day-creation-hours").value = "";
+        const color = getEl("day-creation-color").value;
+        getEl("day-creation-color").value = "#00bbff";
+        const uuid = crypto.randomUUID();
+        if (!name || !hours || !color) {
+          getEl("day-creation-message").textContent = "Fill in all values!";
+          getEl("day-creation-message").style.color = "red";
+          setTimeout(() => {
+            getEl("day-creation-message").style.color = "black";
+            getEl("day-creation-message").textContent = "";
+          }, 1500);
+          return;
+        }
+        getEl("createPopup").classList.add("hidden");
+        dayTypes[uuid] = { uuid, name, hours, color };
+        saveValues();
+      }
+      const dayTypes = JSON.parse(localStorage.getItem("dayTypes")) || {};
+      const days = JSON.parse(localStorage.getItem("days")) || {};
+      const deadlines = JSON.parse(localStorage.getItem("deadlines")) || [];
+      let currentDayChosen = null;
+      class Day {
+        constructor(dayTypeUUID, date) {
+          this.type = dayTypeUUID;
+          this.date = date;
+          this.name = dayTypes[dayTypeUUID].name;
+          this.hours = dayTypes[dayTypeUUID].hours;
+          this.color = dayTypes[dayTypeUUID].color;
+        }
+      }
+      function determineHoursOnUnspecifiedDays() {
+        let hours = sortLogs("descending")[0].hours;
+        let predeterminedDays = 0;
+        const deadline = Date.parse(soonestDeadline());
+        for (const d of Object.values(days)) {
+          hours += d.hours;
+          if (Date.parse(d.date) < deadline && Date.parse(d.date) > Date.parse(getCurrentDate()))
+            predeterminedDays += 1;
+        }
+        const hoursNeeded = goal - hours;
+        const daysLeft = (deadline - Date.parse(getCurrentDate())) / (24 * 60 * 60 * 1000);
+        if (daysLeft <= predeterminedDays) return { valid: false, days: null, hours: null };
+        const validDays = daysLeft - predeterminedDays;
+        const hoursPerDay = hoursNeeded / validDays;
+        let daysToBeFilled = [];
+        for (
+          let d = Date.parse(getCurrentDate()) + 24 * 60 * 60 * 1000;
+          d <= deadline;
+          d += 24 * 60 * 60 * 1000
+        ) {
+          if (!days[convertToDate(d)]) daysToBeFilled.push(convertToDate(d));
+        }
+        return { valid: true, days: daysToBeFilled, hours: hoursPerDay };
+      }
+      function soonestDeadline(d = deadlines) {
+        // I actually wrote this (almost) on my own, only part I used AI for was debugging, cause im kinda stupid and didn't realize
+        // it needed to be > instead of < in the filter
+        return d
+          .filter((v) => {
+            return Date.parse(v) > Date.parse(getCurrentDate());
+          })
+          .sort((a, b) => Date.parse(a) - Date.parse(b))[0];
+      }
       function renderCalendar() {
         const startDate = "11/1/2026";
         const currentDate = getCurrentDate();
         const endDate = "3/31/2027";
         const daysLeft = (Date.parse(endDate) - Date.parse(startDate)) / (24 * 60 * 60 * 1000);
         let latestLogEntryHours = 0;
-        for (let i = 0; i < daysLeft; i++) {
+        for (let i = 0; i <= Math.round(daysLeft); i++) {
           const date = Date.parse(new Date(2026, 10, 1 + i).toLocaleDateString("en-US"));
           // needs new Date and all because nov 1 was daylight savings and so it's messed up
           const el = getEl("hours-" + date);
@@ -135,27 +257,41 @@
           ) {
             latestLogEntryHours = logs[convertToDate(date)].hours;
           }
-          if (date > Date.parse(currentDate)) {
+          if (date > Date.parse(currentDate) && !days[convertToDate(date)]) {
             el.classList.add("transparent");
           } else {
             el.classList.remove("transparent");
           }
-          el.textContent = latestLogEntryHours + " hours";
-
-          console.log(el);
+          const div = getEl("div-" + date);
+          div.style.backgroundColor = "transparent";
+          el.textContent = "0 hours";
+          if (days[convertToDate(date)] && date >= Date.parse(currentDate)) {
+            div.style.backgroundColor = days[convertToDate(date)].color;
+            el.textContent = days[convertToDate(date)].hours + " hours";
+          } else if (date < Date.parse(currentDate)) {
+            div.style.backgroundColor = "rgb(104, 225, 104)";
+            el.textContent = latestLogEntryHours + " hours";
+          }
         }
       }
-      function exitPopup() {
-        getEl("createPopup").classList.add("hidden");
+      function exitPopup(type) {
+        getEl(type + "Popup").classList.add("hidden");
       }
       let currentToolType = null;
       function useCalendarTool(type) {
-        switch (type) {
-          case "create": {
-            getEl("createPopup").classList.remove("hidden");
-            break;
-          }
+        currentToolType = type;
+        for (const p of ["assign", "create", "reset"]) {
+          getEl(p + "Popup")?.classList?.add("hidden");
         }
+
+        getEl(type + "Popup")?.classList?.remove("hidden");
+
+        const selection = getEl("selectAssign");
+        selection.innerHTML = "";
+        for (const day of Object.values(dayTypes)) {
+          selection.add(new Option(`${day.name} - ${day.hours} hours`, JSON.stringify(day)));
+        }
+        saveValues();
         renderCalendar();
       }
       function getDay(d) {
@@ -213,6 +349,7 @@
           hours.classList.add("hours");
           hours.dataset.info = dstring;
           hours.id = "hours-" + Date.parse(dstring);
+          hours.style.color = "black";
 
           div.appendChild(hours);
 
@@ -222,7 +359,28 @@
             div.classList.add("pastCell");
           }
 
+          if (days[dstring]) {
+            const dd = days[dstring];
+            hours.textContent = dd.hours;
+            div.style.backgroundColor = dd.color;
+          }
+
           div.classList.add("calendarCell");
+          div.addEventListener("click", function (e) {
+            if (currentToolType === "assign" && currentDayChosen) {
+              days[dstring] = new Day(currentDayChosen.uuid, dstring);
+              this.style.backgroundColor = currentDayChosen.color;
+              hours.textContent = currentDayChosen.hours + " hours";
+              hours.style.color = "black";
+              renderCalendar();
+              saveValues();
+            } else if (currentToolType === "reset") {
+              delete days[dstring];
+              renderCalendar();
+              saveValues();
+            }
+          });
+          div.id = "div-" + Date.parse(dstring);
           mainDiv.appendChild(div);
         }
       }
@@ -234,7 +392,10 @@
         if (logs[getEl("log-date").value] && !confirm("This date already has a log, overwrite it?"))
           return;
         if (getEl("log-date").value.split("/").filter(Boolean).length !== 3) return;
-        if (Date.parse(getCurrentDate()) + 24 * 60 * 60 * 1000 < Date.parse(getEl("log-date"))) {
+        if (
+          Date.parse(getCurrentDate()) + 24 * 60 * 60 * 1000 <
+          Date.parse(getEl("log-date").value)
+        ) {
           error("This date hasn't happened yet!");
           return;
         }
@@ -369,10 +530,14 @@
         goal = getEl("goal").value;
         localStorage.setItem("goal", goal || 100);
         localStorage.setItem("logs", JSON.stringify(logs));
+        localStorage.setItem("dayTypes", JSON.stringify(dayTypes));
+        localStorage.setItem("days", JSON.stringify(days));
+        localStorage.setItem("deadlines", JSON.stringify(deadlines));
         updateRenderedValues();
       }
       updateRenderedValues();
       function switchPage(p) {
+        saveValues();
         currentPage = p;
         renderLogsAndGraph();
         for (const t of ["calculator", "log", "graph", "planner"]) {
