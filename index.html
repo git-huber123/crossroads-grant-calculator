@@ -730,15 +730,15 @@
 
       function renderGraph() {
         // these 2 variables are supplied by ai, since I have no clue what the min and max are, unlike with +/- infinity
-        let maxDate = "-271821-04-20T00:00:00.000Z";
-        let minDate = "+275760-09-13T00:00:00.000Z";
+        let maxDate = -Infinity;
+        let minDate = +Infinity;
         let maxHours = 0;
         ctx.clearRect(0, 0, graph.width, graph.height);
         if (Object.entries(logs).length === 0) return;
         for (const [date, v] of Object.entries(logs)) {
           const hours = Number(v.hours);
-          if (parseDate(date) < parseDate(minDate)) minDate = date;
-          if (parseDate(date) > parseDate(maxDate)) maxDate = date;
+          if (parseDate(date) < minDate) minDate = parseDate(date);
+          if (parseDate(date) > maxDate) maxDate = parseDate(date);
           if (hours > maxHours) maxHours = hours;
         }
         let count = Object.entries(logs).length;
@@ -760,9 +760,9 @@
           const h = e.hours;
           const y = Math.round(startY + (graph.height - startY * 2) * (h / maxHours));
           if (i < slogs.length - 1) {
-            const ds = (parseDate(maxDate) - parseDate(minDate)) / (24 * 60 * 60 * 1000);
-            const dfs = (parseDate(d) - parseDate(minDate)) / (24 * 60 * 60 * 1000);
-            const ndfs = (parseDate(slogs[i + 1].date) - parseDate(minDate)) / (24 * 60 * 60 * 1000);
+            const ds = (maxDate - minDate) / (24 * 60 * 60 * 1000);
+            const dfs = (parseDate(d) - minDate) / (24 * 60 * 60 * 1000);
+            const ndfs = (parseDate(slogs[i + 1].date) - minDate) / (24 * 60 * 60 * 1000);
 
             const x = Math.round(startX + (graph.width - startX * 2) * (dfs / ds));
             const nx = Math.round(startX + (graph.width - startX * 2) * (ndfs / ds));
@@ -770,9 +770,10 @@
           }
         }
 
-        const diff = (parseDate(maxDate) - parseDate(minDate)) / (24 * 60 * 60 * 1000);
+        const diff = (maxDate - minDate) / (24 * 60 * 60 * 1000);
         const avgPace = (slogs[slogs.length - 1].hours - slogs[0].hours) / diff;
-        getEl("pace-info").textContent = "Average pace is " + Math.round(avgPace * 10) / 10 + " hours per day";
+        console.log(maxDate, minDate);
+        getEl("pace-info").textContent = slogs.length > 1 ? "Average pace is " + Math.round(avgPace * 10) / 10 + " hours per day" : "No pace calculatable, since only 1 log provided";
         line(startX, startY, graph.width - startX, 25, "blue");
       }
 
