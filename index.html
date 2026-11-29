@@ -316,7 +316,9 @@
             Date.parse(d.date) > Date.parse(getCurrentDate()) &&
             d.type !== variableDayUUID
           ) {
+            console.log(hours);
             hours += d.hours;
+            console.log(hours);
             predeterminedDays += 1;
           }
         }
@@ -376,7 +378,7 @@
           el.textContent = "0 hours";
           if (days[convertToDate(date)] && date >= Date.parse(currentDate)) {
             div.style.backgroundColor = days[convertToDate(date)].color;
-            el.textContent = Math.round(days[convertToDate(date)].hours * 10) / 10 + " hours";
+            el.textContent = Math.round(days[convertToDate(date)].hours * 100) / 100 + " hours";
           } else if (date < Date.parse(currentDate)) {
             div.style.backgroundColor = "rgb(104, 225, 104)";
             el.textContent = latestLogEntryHours + " hours";
