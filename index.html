@@ -230,10 +230,16 @@
         return new Date().toLocaleDateString("en-US", { timeZone: "America/New_York" });
       }
       getEl("log-date").value = getCurrentDate();
+
+      // 2 AI written helper functions to make math be able to safely deal with daylight savings and timezones
+      function parseDate(dateStr) {
+        const [month, day, year] = dateStr.split("/").map(Number);
+        return Date.UTC(year, month - 1, day, 12, 0, 0); // Noon UTC never shifts dates across US/EU timezones
+      }
+
       function convertToDate(ms) {
-        return new Date(ms).toLocaleDateString("en-US", {
-          timeZone: "America/New_York",
-        });
+        const d = new Date(ms);
+        return `${d.getUTCMonth() + 1}/${d.getUTCDate()}/${d.getUTCFullYear()}`;
       }
       function saveValues() {
         localStorage.setItem("goal", goal || 100);
@@ -277,7 +283,7 @@
         exitPopup("deadline");
         const name = getEl("deadline-creation-name").value;
         const hoursNeeded = Number(getEl("deadline-creation-hours").value);
-        const date = getEl("deadline-creation-date").value;
+        const date = convertToDate(parseDate(getEl("deadline-creation-date").value));
         deadlines[date] = { name, hours: hoursNeeded, date };
         renderCalendar();
         saveValues();
@@ -299,8 +305,8 @@
 
       function sortLogs(type = "ascending") {
         if (type.toLowerCase() === "descending")
-          return Object.entries(logs).sort((a, b) => Date.parse(b[0]) - Date.parse(a[0]));
-        return Object.entries(logs).sort((a, b) => Date.parse(a[0]) - Date.parse(b[0]));
+          return Object.entries(logs).sort((a, b) => parseDate(b[0]) - parseDate(a[0]));
+        return Object.entries(logs).sort((a, b) => parseDate(a[0]) - parseDate(b[0]));
       }
 
       function createNewDayType() {
@@ -320,7 +326,7 @@
         for (const dayType of Object.values(dayTypes)) {
           if (
             dayType.name.toLowerCase() === name.toLowerCase() &&
-            getEl("day-creation-name").dataset.override === false
+            getEl("day-creation-name").dataset.override === "false"
           ) {
             errorMsg("This name is already in use!");
             return;
@@ -332,7 +338,7 @@
           errorMsg("Fill in all values!");
           return;
         }
-        if (typeof hours !== "number") {
+        if (typeof hours !== "number" || isNaN(hours)) {
           errorMsg("Provide a valid amount of hours!");
           return;
         }
@@ -364,12 +370,6 @@
         saveValues();
       }
 
-      const dayTypes = JSON.parse(localStorage.getItem("dayTypes")) || {};
-      const days = JSON.parse(localStorage.getItem("days")) || {};
-      const deadlines = JSON.parse(localStorage.getItem("deadlines")) || {};
-      deadlines["2/21/2027"] = { name: "End of Event", hours: goal, date: "2/21/2027" };
-      let currentDayChosen = null;
-
       class Day {
         constructor(dayTypeUUID, date) {
           this.type = dayTypeUUID;
@@ -389,17 +389,27 @@
         }
       }
 
+      const dayTypes = JSON.parse(localStorage.getItem("dayTypes")) || {};
+      const rawDays = JSON.parse(localStorage.getItem("days")) || {};
+      const days = {};
+      for (const [date, d] of Object.entries(rawDays)) {
+        days[date] = new Day(d.type, d.date);
+      }
+      const deadlines = JSON.parse(localStorage.getItem("deadlines")) || {};
+      deadlines["2/21/2027"] = { name: "End of Event", hours: goal, date: "2/21/2027" };
+      let currentDayChosen = null;
+
       function determineHoursOnUnspecifiedDays() {
-        let hours = sortLogs("descending")[0][1].hours;
+        let hours = sortLogs().length > 0 ? sortLogs("descending")[0][1].hours : 0;
         console.log(hours);
         let predeterminedDays = 0;
         const deadlineObj = soonestDeadline();
         if (!deadlineObj) return { valid: false, days: null, hours: null };
-        const deadline = Date.parse(deadlineObj.date);
+        const deadline = parseDate(deadlineObj.date);
         for (const d of Object.values(days)) {
           if (
-            Date.parse(d.date) < deadline &&
-            Date.parse(d.date) > Date.parse(getCurrentDate()) &&
+            parseDate(d.date) < deadline &&
+            parseDate(d.date) > parseDate(getCurrentDate()) &&
             d.type !== variableDayUUID
           ) {
             console.log(hours);
@@ -411,14 +421,14 @@
         console.log(hours);
         const hoursNeeded = deadlineObj.hours - hours;
         console.log(hoursNeeded);
-        const daysLeft = (deadline - Date.parse(getCurrentDate())) / (24 * 60 * 60 * 1000);
+        const daysLeft = (deadline - parseDate(getCurrentDate())) / (24 * 60 * 60 * 1000);
         console.log(deadline);
         if (daysLeft <= predeterminedDays) return { valid: false, days: null, hours: null };
         const validDays = daysLeft - predeterminedDays;
         const hoursPerDay = hoursNeeded / validDays;
         let daysToBeFilled = [];
         for (
-          let d = Date.parse(getCurrentDate()) + 24 * 60 * 60 * 1000;
+          let d = parseDate(getCurrentDate()) + 24 * 60 * 60 * 1000;
           d <= deadline;
           d += 24 * 60 * 60 * 1000
         ) {
@@ -433,19 +443,19 @@
         // it needed to be > instead of < in the filter
         return Object.values(d)
           .filter((v) => {
-            return Date.parse(v.date) > Date.parse(getCurrentDate());
+            return parseDate(v.date) > parseDate(getCurrentDate());
           })
-          .sort((a, b) => Date.parse(a.date) - Date.parse(b.date))[0];
+          .sort((a, b) => parseDate(a.date) - parseDate(b.date))[0];
       }
 
       function renderCalendar(runSave = true) {
         const startDate = "11/1/2026";
         const currentDate = getCurrentDate();
         const endDate = "3/31/2027";
-        const daysLeft = (Date.parse(endDate) - Date.parse(startDate)) / (24 * 60 * 60 * 1000);
+        const daysLeft = (parseDate(endDate) - parseDate(startDate)) / (24 * 60 * 60 * 1000);
         let latestLogEntryHours = 0;
         for (let i = 0; i <= Math.round(daysLeft); i++) {
-          const date = Date.parse(new Date(2026, 10, 1 + i).toLocaleDateString("en-US"));
+          const date = parseDate(new Date(2026, 10, 1 + i).toLocaleDateString("en-US"));
           // needs new Date and all because nov 1 was daylight savings and so it's messed up
           const el = getEl("hours-" + date);
           if (
@@ -454,7 +464,7 @@
           ) {
             latestLogEntryHours = logs[convertToDate(date)].hours;
           }
-          if (date > Date.parse(currentDate) && !days[convertToDate(date)]) {
+          if (date > parseDate(currentDate) && !days[convertToDate(date)]) {
             el.classList.add("transparent");
           } else {
             el.classList.remove("transparent");
@@ -462,10 +472,10 @@
           const div = getEl("div-" + date);
           div.style.backgroundColor = "transparent";
           el.textContent = "0 hours";
-          if (days[convertToDate(date)] && date >= Date.parse(currentDate)) {
+          if (days[convertToDate(date)] && date > parseDate(currentDate)) {
             div.style.backgroundColor = days[convertToDate(date)].color;
             el.textContent = Math.round(days[convertToDate(date)].hours * 100) / 100 + " hours";
-          } else if (date < Date.parse(currentDate)) {
+          } else if (date <= parseDate(currentDate)) {
             div.style.backgroundColor = "rgb(104, 225, 104)";
             el.textContent = latestLogEntryHours + " hours";
           }
@@ -571,7 +581,7 @@
           infoDiv.appendChild(date);
           div.appendChild(infoDiv);
 
-          date.id = "date-" + Date.parse(dstring);
+          date.id = "date-" + parseDate(dstring);
 
           infoDiv.classList.add("calendarInfo");
 
@@ -579,14 +589,14 @@
           const current = getCurrentDate();
           hours.classList.add("hours");
           hours.dataset.info = dstring;
-          hours.id = "hours-" + Date.parse(dstring);
+          hours.id = "hours-" + parseDate(dstring);
           hours.style.color = "black";
 
           div.appendChild(hours);
 
-          if (Date.parse(current) === Date.parse(dstring)) {
+          if (parseDate(current) === parseDate(dstring)) {
             div.classList.add("todayCell");
-          } else if (Date.parse(current) > Date.parse(dstring)) {
+          } else if (parseDate(current) > parseDate(dstring)) {
             div.classList.add("pastCell");
           }
 
@@ -611,7 +621,7 @@
               saveValues();
             }
           });
-          div.id = "div-" + Date.parse(dstring);
+          div.id = "div-" + parseDate(dstring);
           mainDiv.appendChild(div);
         }
       }
@@ -621,17 +631,13 @@
 
     <script>
       function log() {
-        if (logs[getEl("log-date").value] && !confirm("This date already has a log, overwrite it?"))
-          return;
-        if (getEl("log-date").value.split("/").filter(Boolean).length !== 3) return;
-        if (
-          Date.parse(getCurrentDate()) + 24 * 60 * 60 * 1000 <
-          Date.parse(getEl("log-date").value)
-        ) {
+        const date = convertToDate(parseDate(getEl("log-date")));
+        if (logs[date] && !confirm("This date already has a log, overwrite it?")) return;
+        if (date.split("/").filter(Boolean).length !== 3) return;
+        if (parseDate(getCurrentDate()) + 24 * 60 * 60 * 1000 < parseDate(date)) {
           error("This date hasn't happened yet!");
           return;
         }
-        const date = getEl("log-date").value;
         const hours = Number(getEl("log-hours").value);
         logs[date] = { date, hours };
         getEl("log-date").value = getCurrentDate();
@@ -685,8 +691,8 @@
         if (Object.entries(logs).length === 0) return;
         for (const [date, v] of Object.entries(logs)) {
           const hours = Number(v.hours);
-          if (Date.parse(date) < Date.parse(minDate)) minDate = date;
-          if (Date.parse(date) > Date.parse(maxDate)) maxDate = date;
+          if (parseDate(date) < parseDate(minDate)) minDate = date;
+          if (parseDate(date) > parseDate(maxDate)) maxDate = date;
           if (hours > maxHours) maxHours = hours;
         }
         let count = Object.entries(logs).length;
@@ -701,17 +707,17 @@
         for (const [k, v] of Object.entries(logs)) {
           slogs.push({ date: k, hours: v.hours });
         }
-        slogs.sort((a, b) => Date.parse(a.date) - Date.parse(b.date));
+        slogs.sort((a, b) => parseDate(a.date) - parseDate(b.date));
         for (let i = 0; i < slogs.length; i++) {
           const e = slogs[i];
           const d = e.date;
           const h = e.hours;
           const y = Math.round(startY + (graph.height - startY * 2) * (h / maxHours));
           if (i < slogs.length - 1) {
-            const ds = (Date.parse(maxDate) - Date.parse(minDate)) / (24 * 60 * 60 * 1000);
-            const dfs = (Date.parse(d) - Date.parse(minDate)) / (24 * 60 * 60 * 1000);
+            const ds = (parseDate(maxDate) - parseDate(minDate)) / (24 * 60 * 60 * 1000);
+            const dfs = (parseDate(d) - parseDate(minDate)) / (24 * 60 * 60 * 1000);
             const ndfs =
-              (Date.parse(slogs[i + 1].date) - Date.parse(minDate)) / (24 * 60 * 60 * 1000);
+              (parseDate(slogs[i + 1].date) - parseDate(minDate)) / (24 * 60 * 60 * 1000);
 
             const x = Math.round(startX + (graph.width - startX * 2) * (dfs / ds));
             const nx = Math.round(startX + (graph.width - startX * 2) * (ndfs / ds));
@@ -724,7 +730,7 @@
           }
         }
 
-        const diff = (Date.parse(maxDate) - Date.parse(minDate)) / (24 * 60 * 60 * 1000);
+        const diff = (parseDate(maxDate) - parseDate(minDate)) / (24 * 60 * 60 * 1000);
         const avgPace = (slogs[slogs.length - 1].hours - slogs[0].hours) / diff;
         getEl("pace-info").textContent =
           "Average pace is " + Math.round(avgPace * 10) / 10 + " hours per day";
@@ -734,7 +740,7 @@
       function renderLogs() {
         getEl("log-wrapper").innerHTML = "";
         for (const [date, info] of Object.entries(logs).sort(
-          (a, b) => Date.parse(b[0]) - Date.parse(a[0]),
+          (a, b) => parseDate(b[0]) - parseDate(a[0]),
         )) {
           const div = document.createElement("div");
           const h = document.createElement("h4");
@@ -790,12 +796,12 @@
         let mult = getEl("mult").value;
         //if (!run) return;
         // This line, 47, is written by AI, but I can understand it: Get the date in EST, formatted as MM/DD/YYYY and convert it into MS
-        const current = Date.parse(getCurrentDate());
+        const current = parseDate(getCurrentDate());
         let pace = Number(document.getElementById("direct-pace-input").value);
         if (paceType === "calculated") {
           let diff =
-            Date.parse(getCurrentDate()) -
-            Date.parse(document.getElementById("calculated-pace-date-input").value);
+            parseDate(getCurrentDate()) -
+            parseDate(document.getElementById("calculated-pace-date-input").value);
           diff = Math.round(diff / (1000 * 60 * 60 * 24));
           if (diff <= 0 || isNaN(diff)) {
             if (checkValid) error("Pace date is invalid (current or future date)");
@@ -808,7 +814,7 @@
               document.getElementById("calculated-pace-hours-input").value) /
             diff;
         }
-        const end = Number(Date.parse(document.getElementById("end-date").value));
+        const end = Number(parseDate(document.getElementById("end-date").value));
         const timeTillEnd = Math.round((end - current) / (1000 * 60 * 60 * 24));
         const hoursGained = timeTillEnd * pace;
         const endHours = Number(document.getElementById("current-hours").value) + hoursGained;

@@ -4,6 +4,7 @@
 
 | Commit                   | Hours Gained | Total | Notes                                                                                                                                             |
 | ------------------------ | ------------ | ----- | ------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Bugfixes p2              | 0.3          | 11.4  | Most bugs fixed, yay!                                                                                                                             |
 | Bugfixes + QoL + Editing | 1.8          | 11.1  | A lot more bugs to go...                                                                                                                          |
 | Filling in hours         | 1.1          | 9.3   | It's actually almost done!!                                                                                                                       |
 | create, assign, reset    | 2            | 8.2   | This whole calendar is coming together really well!                                                                                               |
