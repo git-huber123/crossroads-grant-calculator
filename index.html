@@ -10,6 +10,7 @@
         <button class="bigbtn" onclick="switchPage('planner')">Planner</button>
         <button class="bigbtn" onclick="switchPage('log')">Log</button>
         <button class="bigbtn" onclick="switchPage('graph')">Graph view</button>
+        <button class="bigbtn" onclick="switchPage('shop')">Shop</button>
         <button class="bigbtn" onclick="switchPage('calculator')">Calculator (legacy)</button>
       </div>
       <div id="goal-div">
@@ -19,8 +20,13 @@
         </div>
       </div>
     </div>
-
     <hr />
+
+    <div id="shop-page" class="hidden">
+      <p>More to come here!</p>
+      <iframe src="crossroads.hackclub.com/shop"></iframe>
+    </div>
+
     <div id="calculator-page" class="hidden">
       <h1>Crossroads Grant Calculator</h1>
       <label for="current-hours">Current hours:</label>
@@ -389,6 +395,16 @@
         }
       }
 
+      function getTotalHoursUntilDeadline(end = parseDate(soonestDeadline().date)) {
+        const start = parseDate(getCurrentDate());
+        let hours = sortLogs("descending")[0][1].hours;
+        for (let d = start; d < end; d += 24 * 60 * 60 * 1000) {
+          const date = convertToDate(d);
+          hours += days[date]?.hours || 0;
+        }
+        return hours;
+      }
+
       const dayTypes = JSON.parse(localStorage.getItem("dayTypes")) || {};
       const rawDays = JSON.parse(localStorage.getItem("days")) || {};
       const days = {};
@@ -481,10 +497,13 @@
           }
           if (deadlines[convertToDate(date)]) {
             const h4 = getEl("date-" + date);
-            h4.textContent = "DEADLINE!";
-            el.textContent = `${deadlines[convertToDate(date)].hours} hours needed for ${deadlines[convertToDate(date)].name}!`;
+            h4.textContent = `${deadlines[convertToDate(date)].name.toUpperCase()} (deadline)!`;
+            el.textContent = `${getTotalHoursUntilDeadline(date)} hours planned, ${deadlines[convertToDate(date)].hours} hours needed!`;
             el.classList.remove("transparent");
             div.style.backgroundColor = "red";
+          } else {
+            const h4 = getEl("date-" + date);
+            h4.texContent = h4.dataset.dayOfMonth;
           }
         }
         if (runSave) saveValues();
@@ -577,6 +596,7 @@
           //name.textContent = info.abr;
           const date = document.createElement("h4");
           date.textContent = i + 1;
+          date.dataset.dayOfMonth = i + 1;
           infoDiv.appendChild(name);
           infoDiv.appendChild(date);
           div.appendChild(infoDiv);

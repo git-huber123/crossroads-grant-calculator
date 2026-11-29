@@ -11,6 +11,12 @@
 | render calendar          | 1.1          | 6.2   | Pretty proud of my calendar!                                                                                                                      |
 | Calendar + refactor      | 5.1          | 5.1   | I initially didn't have this chart, but decided I should implement it because the tracker is growing in scope a lot more than I initially thought |
 
+### Links
+
+[GitHub Page](https://git-huber123.github.io/crossroads-grant-calculator/index.html)
+
+[Itch.io Page]()
+
 ### Description
 
 I created this calculator because I didn't want to keep on trying to figure out
