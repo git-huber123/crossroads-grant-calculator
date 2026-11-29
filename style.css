@@ -10,6 +10,16 @@
   color: white;
 }
 
+#goalPercentageDisplay {
+  color: white;
+  mix-blend-mode: difference;
+  /*top: 50%;*/
+  left: 50%;
+  transform: translate(50%, 50%);
+  margin: 0;
+  position: absolute;
+}
+
 .popupAreaWrapper {
   gap: 10px;
   justify-content: center;
@@ -72,6 +82,7 @@
   background-color: transparent;
   border-color: black;
   border-radius: 3px;
+  text-align: center;
 }
 
 .exitButtonWrapper {
@@ -83,8 +94,8 @@
 
 .exitButton {
   background-color: red;
-  width: 5vw;
-  height: 5vh;
+  min-width: 5vw;
+  min-height: 5vh;
 }
 
 .popup {
@@ -154,6 +165,7 @@
   box-sizing: border-box;
   height: 25px;
   background: linear-gradient(to right, #3b82f6 var(--fill), black var(--fill));
+  position: relative;
 }
 
 #goal-div {

@@ -2,12 +2,13 @@
 
 ### Time tracking
 
-| Commit                | Hours Gained | Total | Notes                                                                                                                                             |
-| --------------------- | ------------ | ----- | ------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Filling in hours      | 1.1          | 9.3   | It's actually almost done!!                                                                                                                       |
-| create, assign, reset | 2            | 8.2   | This whole calendar is coming together really well!                                                                                               |
-| render calendar       | 1.1          | 6.2   | Pretty proud of my calendar!                                                                                                                      |
-| Calendar + refactor   | 5.1          | 5.1   | I initially didn't have this chart, but decided I should implement it because the tracker is growing in scope a lot more than I initially thought |
+| Commit                   | Hours Gained | Total | Notes                                                                                                                                             |
+| ------------------------ | ------------ | ----- | ------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Bugfixes + QoL + Editing | 1.8          | 11.1  | A lot more bugs to go...                                                                                                                          |
+| Filling in hours         | 1.1          | 9.3   | It's actually almost done!!                                                                                                                       |
+| create, assign, reset    | 2            | 8.2   | This whole calendar is coming together really well!                                                                                               |
+| render calendar          | 1.1          | 6.2   | Pretty proud of my calendar!                                                                                                                      |
+| Calendar + refactor      | 5.1          | 5.1   | I initially didn't have this chart, but decided I should implement it because the tracker is growing in scope a lot more than I initially thought |
 
 ### Description
 
