@@ -10,10 +10,27 @@
   color: white;
 }
 
+h1 {
+  text-align: center;
+  font-size: 50px;
+}
+
+.shop-div {
+  background-color: rgba(0, 0, 0, 0.25);
+  border-radius: 50px;
+  padding: 20px;
+}
+
+#shop-page {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 20px;
+}
+
 #goalPercentageDisplay {
   color: white;
   mix-blend-mode: difference;
-  /*top: 50%;*/
+  top: -50%;
   left: 50%;
   transform: translate(50%, 50%);
   margin: 0;
@@ -55,7 +72,7 @@ iframe {
 
 .calendar-div {
   display: grid;
-  grid-template-columns: repeat(7, 1fr);
+  grid-template-columns: repeat(7, calc((75vw - 60px) / 7));
   background-color: rgba(0, 0, 0, 0.25);
   border-radius: 50px;
   padding: 30px;
@@ -196,6 +213,13 @@ hr {
 
 body {
   background-color: peachpuff;
+  font-family:
+    "Segoe UI",
+    Roboto,
+    "Helvetica Neue",
+    -apple-system,
+    BlinkMacSystemFont,
+    sans-serif;
 }
 
 button {

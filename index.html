@@ -1,11 +1,14 @@
 <!doctype html>
 <html>
   <head>
-    <title>Grant Calculator</title>
+    <title>Crossroads Calculator</title>
     <link href="style.css" rel="stylesheet" />
+    <script src="shop.js"></script>
+    <!-- Load the Shop JSON file as a JS script so it doesn't need to be fetched-->
   </head>
   <body>
     <div>
+      <h1>CROSSROADS CALCULATOR</h1>
       <div id="header-btns">
         <button class="bigbtn" onclick="switchPage('planner')">Planner</button>
         <button class="bigbtn" onclick="switchPage('log')">Log</button>
@@ -22,10 +25,7 @@
     </div>
     <hr />
 
-    <div id="shop-page" class="hidden">
-      <p>More to come here!</p>
-      <iframe src="crossroads.hackclub.com/shop"></iframe>
-    </div>
+    <div id="shop-page" class="hidden"></div>
 
     <div id="calculator-page" class="hidden">
       <h1>Crossroads Grant Calculator</h1>
@@ -44,17 +44,11 @@
         <div id="calculated-pace" class="hidden">
           <p>Enter how many hours you had on a previous date</p>
           <label for="calculated-pace-date-input">Date:</label>
-          <input
-            id="calculated-pace-date-input"
-            placeholder="MM/DD/YYYY"
-            oninput="updateCalc(false)"
-          />
+          <input id="calculated-pace-date-input" placeholder="MM/DD/YYYY" oninput="updateCalc(false)" />
           <label for="calculated-pace-hours-input">Hours:</label>
           <input id="calculated-pace-hours-input" oninput="updateCalc(false)" />
         </div>
-        <button id="switch-pace-type" onclick="switchPaceType()">
-          Switch to auto-calculating pace
-        </button>
+        <button id="switch-pace-type" onclick="switchPaceType()">Switch to auto-calculating pace</button>
       </div>
       <hr />
       <button onclick="updateCalc()">Calculate</button>
@@ -120,9 +114,7 @@
             <input id="day-creation-name" />
           </div>
           <div class="popupAreaWrapper">
-            <label for="day-creation-hours" class="white-text"
-              >How many hours you'll get on this day:
-            </label>
+            <label for="day-creation-hours" class="white-text">How many hours you'll get on this day: </label>
             <input id="day-creation-hours" />
           </div>
           <div class="popupAreaWrapper">
@@ -150,9 +142,7 @@
           <button onclick="exitPopup('reset')" class="exitButton">Exit</button>
         </div>
         <div class="mainPopupWrapper">
-          <h3 class="white-text">
-            This will clear the selected day type from any day you click on
-          </h3>
+          <h3 class="white-text">This will clear the selected day type from any day you click on</h3>
           <button onclick="exitPopup('reset')" class="exitButton">Proceed</button>
         </div>
       </div>
@@ -162,12 +152,7 @@
           <button onclick="exitPopup('calculate')" class="exitButton">Exit</button>
         </div>
         <div class="mainPopupWrapper">
-          <h3 class="white-text">
-            This will fill in how many hours you need on each day until the soonest deadline, but is
-            hard to clean up if you decide to assign special day types to the days. For this reason,
-            you should use this tool after assigning days. However, if you assign day types after
-            running this tool, you can run it again safely.
-          </h3>
+          <h3 class="white-text">This will fill in how many hours you need on each day until the soonest deadline, but is hard to clean up if you decide to assign special day types to the days. For this reason, you should use this tool after assigning days. However, if you assign day types after running this tool, you can run it again safely.</h3>
           <button
             onclick="
               exitPopup('calculate');
@@ -186,12 +171,7 @@
         </div>
         <div class="mainPopupWrapper">
           <select id="editSelect"></select>
-          <button
-            onclick="switchToCreatePageForEditingDayTypes(getEl('editSelect').value)"
-            class="exitButton"
-          >
-            Edit this day type
-          </button>
+          <button onclick="switchToCreatePageForEditingDayTypes(getEl('editSelect').value)" class="exitButton">Edit this day type</button>
         </div>
       </div>
 
@@ -209,15 +189,11 @@
             <input id="deadline-creation-date" />
           </div>
           <div class="popupAreaWrapper">
-            <label for="deadline-creation-hours" class="white-text"
-              >How many hours this deadline needs:
-            </label>
+            <label for="deadline-creation-hours" class="white-text">How many hours this deadline needs: </label>
             <input id="deadline-creation-hours" />
           </div>
           <div class="popupAreaWrapper">
-            <label for="deadline-creation-image" class="white-text"
-              >Image for the deadline (not required):
-            </label>
+            <label for="deadline-creation-image" class="white-text">Image for the deadline (not required): </label>
             <input type="file" accept="image/*" id="deadline-creation-image" />
           </div>
           <button id="deadlineButton" onclick="createNewDeadline()">Create</button>
@@ -262,6 +238,72 @@
     </script>
 
     <script>
+      function loadShopJSON() {
+        // shopJSON
+        const main = getEl("shop-page");
+        const shop = shopJSON.filter((v) => v.active);
+        console.log(shop, shopJSON);
+        const countryCode = new Intl.Locale(Intl.DateTimeFormat().resolvedOptions().locale).region;
+        for (const item of shop) {
+          if (item.regions.rule === "except" && item.regions.countries.includes(countryCode)) continue;
+          const div = document.createElement("div");
+          const name = document.createElement("h3");
+          const img = document.createElement("img");
+          const amount = document.createElement("p");
+          const cost = document.createElement("h4");
+          name.textContent = item.name;
+          img.src = item.image_url;
+          img.style.width = "20vw";
+          img.style.aspectRatio = "1/1";
+          amount.textContent = item.max_per_user ? "Maximum of " + item.max_per_user : "You can get as many as you want!";
+          const isOnSale = item.sale && Date.parse(item?.sale?.ends_at) > Date.now() ? true : false;
+          let costTxt = isOnSale ? item.price : (item?.sale?.full_price ?? item.price);
+          cost.textContent = `Costs ${costTxt + " stamps" + (isOnSale ? " (sale price)" : "")}, which is ~${Math.round((costTxt / 30) * 100) / 100} hours`;
+          cost.style.whiteSpace = "pre-wrap";
+
+          const btn = document.createElement("button");
+          btn.textContent = "Set this as my goal!";
+          btn.onclick = () => {
+            if (item.max_per_user === 1) {
+              // there's a maximum of 1
+              if (confirm(`Would you like to set your final goal to the ${item.name}, which costs ${costTxt + " stamps"} (~${Math.round((costTxt / 30) * 100) / 100} hours)?`)) {
+                if (item.sale && prompt(`This item is on sale, so this goal may be innacurate. Enter "Y" if you would like the goal to be set at the full (non-sale) price.`, "Y").toLowerCase() === "y") {
+                  costTxt = item.sale.full_price;
+                }
+                goal = Math.round((costTxt / 30) * 100) / 100;
+                goalUpdated(false);
+              }
+            } else {
+              if (item.max_per_user === null) {
+                if (confirm(`Would you like to set your final goal to the ${item.name}, which costs ${costTxt + " stamps"} (~${Math.round((costTxt / 30) * 100) / 100} hours) per unit?`)) {
+                  const count = Math.max(0, prompt("How many would you like to buy? (no limit)", 1));
+                  if (item.sale && prompt(`This item is on sale, so this goal may be innacurate. Enter "Y" if you would like the goal to be set at the full (non-sale) price.`, "Y").toLowerCase() === "y") {
+                    costTxt = item.sale.full_price;
+                    console.log(costTxt);
+                  }
+                  if (typeof count !== "number") return;
+                  goal = (Math.round((costTxt / 30) * 100) / 100) * count;
+                  goalUpdated(false);
+                }
+              } else {
+                if (confirm(`Would you like to set your final goal to the ${item.name}, which costs ${costTxt + " stamps"} (~${Math.round((costTxt / 30) * 100) / 100} hours) per unit?`)) {
+                  const count = Math.max(0, Math.min(item.max_per_user, prompt("How many would you like to buy? (limit of " + item.max_per_user + ")", 1)));
+                  if (item.sale && prompt(`This item is on sale, so this goal may be innacurate. Enter "Y" if you would like the goal to be set at the full (non-sale) price.`, "Y").toLowerCase() === "y") {
+                    costTxt = item.sale.full_price;
+                  }
+                  if (typeof count !== "number") return;
+                  goal = (Math.round((costTxt / 30) * 100) / 100) * count;
+                  goalUpdated(false);
+                }
+              }
+            }
+          };
+
+          div.append(img, name, cost, amount, btn);
+          div.classList.add("shop-div");
+          main.append(div);
+        }
+      }
       function switchToCreatePageForEditingDayTypes(uuid) {
         console.log(dayTypes[uuid], uuid);
         getEl("editPopup").classList.add("hidden");
@@ -276,13 +318,12 @@
         getEl("day-creation-name").dataset.override = true;
       }
 
-      function goalUpdated() {
-        goal = Number(getEl("goal").value);
+      function goalUpdated(updateDirectly = true) {
+        if (updateDirectly) goal = Number(getEl("goal").value);
         deadlines["2/21/2027"].hours = goal;
         saveValues();
         if (sortLogs().length <= 0) return;
-        getEl("goalPercentageDisplay").textContent =
-          Math.round((sortLogs("descending")[0][1].hours / goal) * 100) + "%";
+        getEl("goalPercentageDisplay").textContent = Math.round((sortLogs("descending")[0][1].hours / goal) * 100) + "%";
       }
 
       function createNewDeadline() {
@@ -310,8 +351,7 @@
       }
 
       function sortLogs(type = "ascending") {
-        if (type.toLowerCase() === "descending")
-          return Object.entries(logs).sort((a, b) => parseDate(b[0]) - parseDate(a[0]));
+        if (type.toLowerCase() === "descending") return Object.entries(logs).sort((a, b) => parseDate(b[0]) - parseDate(a[0]));
         return Object.entries(logs).sort((a, b) => parseDate(a[0]) - parseDate(b[0]));
       }
 
@@ -330,10 +370,7 @@
 
         const uuid = getEl("createButton").dataset.uuid || crypto.randomUUID();
         for (const dayType of Object.values(dayTypes)) {
-          if (
-            dayType.name.toLowerCase() === name.toLowerCase() &&
-            getEl("day-creation-name").dataset.override === "false"
-          ) {
+          if (dayType.name.toLowerCase() === name.toLowerCase() && getEl("day-creation-name").dataset.override === "false") {
             errorMsg("This name is already in use!");
             return;
           }
@@ -397,7 +434,7 @@
 
       function getTotalHoursUntilDeadline(end = parseDate(soonestDeadline().date)) {
         const start = parseDate(getCurrentDate());
-        let hours = sortLogs("descending")[0][1].hours;
+        let hours = sortLogs("descending")[0]?.[1]?.hours || 0;
         for (let d = start; d < end; d += 24 * 60 * 60 * 1000) {
           const date = convertToDate(d);
           hours += days[date]?.hours || 0;
@@ -412,7 +449,7 @@
         days[date] = new Day(d.type, d.date);
       }
       const deadlines = JSON.parse(localStorage.getItem("deadlines")) || {};
-      deadlines["2/21/2027"] = { name: "End of Event", hours: goal, date: "2/21/2027" };
+      deadlines["2/21/2027"] = { name: "End of Event (no goal)", hours: goal, date: "2/21/2027" };
       let currentDayChosen = null;
 
       function determineHoursOnUnspecifiedDays() {
@@ -423,11 +460,7 @@
         if (!deadlineObj) return { valid: false, days: null, hours: null };
         const deadline = parseDate(deadlineObj.date);
         for (const d of Object.values(days)) {
-          if (
-            parseDate(d.date) < deadline &&
-            parseDate(d.date) > parseDate(getCurrentDate()) &&
-            d.type !== variableDayUUID
-          ) {
+          if (parseDate(d.date) < deadline && parseDate(d.date) > parseDate(getCurrentDate()) && d.type !== variableDayUUID) {
             console.log(hours);
             hours += d.hours;
             console.log(hours);
@@ -443,13 +476,8 @@
         const validDays = daysLeft - predeterminedDays;
         const hoursPerDay = hoursNeeded / validDays;
         let daysToBeFilled = [];
-        for (
-          let d = parseDate(getCurrentDate()) + 24 * 60 * 60 * 1000;
-          d <= deadline;
-          d += 24 * 60 * 60 * 1000
-        ) {
-          if (!days[convertToDate(d)] || days[convertToDate(d)].type === variableDayUUID)
-            daysToBeFilled.push(convertToDate(d));
+        for (let d = parseDate(getCurrentDate()) + 24 * 60 * 60 * 1000; d <= deadline; d += 24 * 60 * 60 * 1000) {
+          if (!days[convertToDate(d)] || days[convertToDate(d)].type === variableDayUUID) daysToBeFilled.push(convertToDate(d));
         }
         return { valid: true, days: daysToBeFilled, hours: hoursPerDay };
       }
@@ -474,10 +502,7 @@
           const date = parseDate(new Date(2026, 10, 1 + i).toLocaleDateString("en-US"));
           // needs new Date and all because nov 1 was daylight savings and so it's messed up
           const el = getEl("hours-" + date);
-          if (
-            logs[convertToDate(date)] &&
-            logs[convertToDate(date)]?.hours >= latestLogEntryHours
-          ) {
+          if (logs[convertToDate(date)] && logs[convertToDate(date)]?.hours >= latestLogEntryHours) {
             latestLogEntryHours = logs[convertToDate(date)].hours;
           }
           if (date > parseDate(currentDate) && !days[convertToDate(date)]) {
@@ -647,11 +672,12 @@
       }
       renderCalendar();
       goalUpdated();
+      loadShopJSON();
     </script>
 
     <script>
       function log() {
-        const date = convertToDate(parseDate(getEl("log-date")));
+        const date = convertToDate(parseDate(getEl("log-date").value));
         if (logs[date] && !confirm("This date already has a log, overwrite it?")) return;
         if (date.split("/").filter(Boolean).length !== 3) return;
         if (parseDate(getCurrentDate()) + 24 * 60 * 60 * 1000 < parseDate(date)) {
@@ -736,32 +762,23 @@
           if (i < slogs.length - 1) {
             const ds = (parseDate(maxDate) - parseDate(minDate)) / (24 * 60 * 60 * 1000);
             const dfs = (parseDate(d) - parseDate(minDate)) / (24 * 60 * 60 * 1000);
-            const ndfs =
-              (parseDate(slogs[i + 1].date) - parseDate(minDate)) / (24 * 60 * 60 * 1000);
+            const ndfs = (parseDate(slogs[i + 1].date) - parseDate(minDate)) / (24 * 60 * 60 * 1000);
 
             const x = Math.round(startX + (graph.width - startX * 2) * (dfs / ds));
             const nx = Math.round(startX + (graph.width - startX * 2) * (ndfs / ds));
-            line(
-              x,
-              y,
-              nx,
-              Math.round(startY + (graph.height - startY * 2) * (slogs[i + 1].hours / maxHours)),
-            );
+            line(x, y, nx, Math.round(startY + (graph.height - startY * 2) * (slogs[i + 1].hours / maxHours)));
           }
         }
 
         const diff = (parseDate(maxDate) - parseDate(minDate)) / (24 * 60 * 60 * 1000);
         const avgPace = (slogs[slogs.length - 1].hours - slogs[0].hours) / diff;
-        getEl("pace-info").textContent =
-          "Average pace is " + Math.round(avgPace * 10) / 10 + " hours per day";
+        getEl("pace-info").textContent = "Average pace is " + Math.round(avgPace * 10) / 10 + " hours per day";
         line(startX, startY, graph.width - startX, 25, "blue");
       }
 
       function renderLogs() {
         getEl("log-wrapper").innerHTML = "";
-        for (const [date, info] of Object.entries(logs).sort(
-          (a, b) => parseDate(b[0]) - parseDate(a[0]),
-        )) {
+        for (const [date, info] of Object.entries(logs).sort((a, b) => parseDate(b[0]) - parseDate(a[0]))) {
           const div = document.createElement("div");
           const h = document.createElement("h4");
           const d = document.createElement("p");
@@ -789,7 +806,7 @@
         saveValues();
         currentPage = p;
         renderLogsAndGraph();
-        for (const t of ["calculator", "log", "graph", "planner"]) {
+        for (const t of ["calculator", "log", "graph", "planner", "shop"]) {
           document.getElementById(t + "-page").classList.add("hidden");
         }
         document.getElementById(p + "-page").classList.remove("hidden");
@@ -819,9 +836,7 @@
         const current = parseDate(getCurrentDate());
         let pace = Number(document.getElementById("direct-pace-input").value);
         if (paceType === "calculated") {
-          let diff =
-            parseDate(getCurrentDate()) -
-            parseDate(document.getElementById("calculated-pace-date-input").value);
+          let diff = parseDate(getCurrentDate()) - parseDate(document.getElementById("calculated-pace-date-input").value);
           diff = Math.round(diff / (1000 * 60 * 60 * 24));
           if (diff <= 0 || isNaN(diff)) {
             if (checkValid) error("Pace date is invalid (current or future date)");
@@ -829,10 +844,7 @@
           }
           diff = Math.abs(diff);
           // Now that diff is in a number of days, figure out the pace
-          pace =
-            (Number(document.getElementById("current-hours").value) -
-              document.getElementById("calculated-pace-hours-input").value) /
-            diff;
+          pace = (Number(document.getElementById("current-hours").value) - document.getElementById("calculated-pace-hours-input").value) / diff;
         }
         const end = Number(parseDate(document.getElementById("end-date").value));
         const timeTillEnd = Math.round((end - current) / (1000 * 60 * 60 * 24));
@@ -844,10 +856,8 @@
         }
         const hours = Number(document.getElementById("current-hours").value);
         document.getElementById("output").textContent = `Total hours: ${endHours}`;
-        document.getElementById("stamps").textContent =
-          "Total stamps: " + Math.round(endHours * 30 * mult);
-        document.getElementById("grant").textContent =
-          `Grant money: $${Math.floor((endHours * 30 * mult) / 115) * 25}`;
+        document.getElementById("stamps").textContent = "Total stamps: " + Math.round(endHours * 30 * mult);
+        document.getElementById("grant").textContent = `Grant money: $${Math.floor((endHours * 30 * mult) / 115) * 25}`;
       }
       function error(msg) {
         alert(msg);

@@ -2,14 +2,15 @@
 
 ### Time tracking
 
-| Commit                   | Hours Gained | Total | Notes                                                                                                                                             |
-| ------------------------ | ------------ | ----- | ------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Bugfixes p2              | 0.3          | 11.4  | Most bugs fixed, yay!                                                                                                                             |
-| Bugfixes + QoL + Editing | 1.8          | 11.1  | A lot more bugs to go...                                                                                                                          |
-| Filling in hours         | 1.1          | 9.3   | It's actually almost done!!                                                                                                                       |
-| create, assign, reset    | 2            | 8.2   | This whole calendar is coming together really well!                                                                                               |
-| render calendar          | 1.1          | 6.2   | Pretty proud of my calendar!                                                                                                                      |
-| Calendar + refactor      | 5.1          | 5.1   | I initially didn't have this chart, but decided I should implement it because the tracker is growing in scope a lot more than I initially thought |
+| Commit                          | Hours Gained | Total | Notes                                                                                                                                             |
+| ------------------------------- | ------------ | ----- | ------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Shop intergration & bugfixes p3 | 1.8          | 13.2  | A really cool feature, shop intergration, I'm also planning to ask the orgs if I can fetch the shop data to keep the list live                    |
+| Bugfixes p2                     | 0.3          | 11.4  | Most bugs fixed, yay!                                                                                                                             |
+| Bugfixes + QoL + Editing        | 1.8          | 11.1  | A lot more bugs to go...                                                                                                                          |
+| Filling in hours                | 1.1          | 9.3   | It's actually almost done!!                                                                                                                       |
+| create, assign, reset           | 2            | 8.2   | This whole calendar is coming together really well!                                                                                               |
+| render calendar                 | 1.1          | 6.2   | Pretty proud of my calendar!                                                                                                                      |
+| Calendar + refactor             | 5.1          | 5.1   | I initially didn't have this chart, but decided I should implement it because the tracker is growing in scope a lot more than I initially thought |
 
 ### Links
 
@@ -22,6 +23,10 @@
 I created this calculator because I didn't want to keep on trying to figure out
 how much progress I had with my goal, and because I might as well make a project
 out of it, no?
+
+## Shop page
+
+This is a fully accurate list of everything on the official crossroads shop, with direct button intergration so you can just click the button and set that item to be your goal. Live updating is planned, but for now it's just a static list, so occasionally might be out of sync from the official page.
 
 ## Planner
 
