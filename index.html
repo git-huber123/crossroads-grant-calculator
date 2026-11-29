@@ -93,6 +93,7 @@
       <div class="calendar-div" id="january-div"></div>
       <div class="calendar-div" id="february-div"></div>
       <div class="calendar-div" id="march-div"></div>
+
       <div class="popup hidden" id="createPopup">
         <div class="exitButtonWrapper">
           <button onclick="exitPopup('create')" class="exitButton">Exit</button>
@@ -116,6 +117,7 @@
           <p id="day-creation-message"></p>
         </div>
       </div>
+
       <div class="popup hidden" id="assignPopup">
         <div class="exitButtonWrapper">
           <button onclick="exitPopup('assign')" class="exitButton">Exit</button>
@@ -126,6 +128,7 @@
           <p id="assigntext" style="color: black">Pick a valid option!</p>
         </div>
       </div>
+
       <div class="popup hidden" id="resetPopup">
         <div class="exitButtonWrapper">
           <button onclick="exitPopup('reset')" class="exitButton">Exit</button>
@@ -137,9 +140,63 @@
           <button onclick="exitPopup('reset')" class="exitButton">Proceed</button>
         </div>
       </div>
+
+      <div class="popup hidden" id="calculatePopup">
+        <div class="exitButtonWrapper">
+          <button onclick="exitPopup('calculate')" class="exitButton">Exit</button>
+        </div>
+        <div class="mainPopupWrapper">
+          <h3 class="white-text">
+            This will fill in how many hours you need on each day until the soonest deadline, but is
+            hard to clean up if you decide to assign special day types to the days. For this reason,
+            you should use this tool after assigning days. However, if you assign day types after
+            running this tool, you can run it again safely.
+          </h3>
+          <button
+            onclick="
+              exitPopup('calculate');
+              fillInDays();
+            "
+            class="exitButton"
+          >
+            Proceed
+          </button>
+        </div>
+      </div>
+
+      <div class="popup hidden" id="deadlinePopup">
+        <div class="exitButtonWrapper">
+          <button onclick="exitPopup('deadline')" class="exitButton">Exit</button>
+        </div>
+        <div class="mainPopupWrapper">
+          <div class="popupAreaWrapper">
+            <label for="deadline-creation-name" class="white-text">Name: </label>
+            <input id="deadline-creation-name" />
+          </div>
+          <div class="popupAreaWrapper">
+            <label for="deadline-creation-date" class="white-text">Date: </label>
+            <input id="deadline-creation-date" />
+          </div>
+          <div class="popupAreaWrapper">
+            <label for="deadline-creation-hours" class="white-text"
+              >How many hours this deadline needs:
+            </label>
+            <input id="deadline-creation-hours" />
+          </div>
+          <div class="popupAreaWrapper">
+            <label for="deadline-creation-image" class="white-text"
+              >Image for the deadline (not required):
+            </label>
+            <input type="file" accept="image/*" id="deadline-creation-color" />
+          </div>
+          <button id="createButton" onclick="createNewDeadline()">Create</button>
+          <p id="day-creation-message"></p>
+        </div>
+      </div>
     </div>
 
     <script>
+      const variableDayUUID = "3c093fb8-79e2-4140-b326-db849fe33ac6";
       function getEl(id) {
         return document.getElementById(id);
       }
@@ -147,8 +204,18 @@
       function getCurrentDate() {
         return new Date().toLocaleDateString("en-US", { timeZone: "America/New_York" });
       }
+      getEl("log-date").value = getCurrentDate();
       function convertToDate(ms) {
         return new Date(ms).toLocaleDateString("en-US");
+      }
+      function saveValues() {
+        goal = Number(getEl("goal").value);
+        localStorage.setItem("goal", goal || 100);
+        localStorage.setItem("logs", JSON.stringify(logs));
+        localStorage.setItem("dayTypes", JSON.stringify(dayTypes));
+        localStorage.setItem("days", JSON.stringify(days));
+        localStorage.setItem("deadlines", JSON.stringify(deadlines));
+        if (typeof updateRenderedValues === "function") updateRenderedValues();
       }
       let goal = localStorage.getItem("goal") || 100;
       let logs = JSON.parse(localStorage.getItem("logs")) || {};
@@ -156,6 +223,15 @@
     </script>
 
     <script>
+      function createNewDeadline() {
+        exitPopup("deadline");
+        const name = getEl("deadline-creation-name").value;
+        const hoursNeeded = Number(getEl("deadline-creation-hours").value);
+        const date = getEl("deadline-creation-date").value;
+        deadlines[date] = { name, hours: hoursNeeded, date };
+        renderCalendar();
+      }
+
       function assignChosen() {
         const value = JSON.parse(getEl("selectAssign").value);
         if (!value) {
@@ -169,11 +245,13 @@
         getEl("assignPopup").classList.add("hidden");
         saveValues();
       }
+
       function sortLogs(type = "ascending") {
         if (type.toLowerCase() === "descending")
           return Object.entries(logs).sort((a, b) => Date.parse(b[0]) - Date.parse(a[0]));
         return Object.entries(logs).sort((a, b) => Date.parse(a[0]) - Date.parse(b[0]));
       }
+
       function createNewDayType() {
         const name = getEl("day-creation-name").value;
         getEl("day-creation-name").value = "";
@@ -195,10 +273,28 @@
         dayTypes[uuid] = { uuid, name, hours, color };
         saveValues();
       }
+
+      function fillInDays() {
+        const unspecifiedDays = determineHoursOnUnspecifiedDays();
+        console.log(unspecifiedDays);
+        dayTypes[variableDayUUID] = {
+          uuid: variableDayUUID,
+          name: "Variable Day",
+          hours: unspecifiedDays.hours,
+          color: "#00ffbb",
+        };
+        for (const day of unspecifiedDays.days) {
+          days[day] = new Day(variableDayUUID, day);
+        }
+        renderCalendar();
+      }
+
       const dayTypes = JSON.parse(localStorage.getItem("dayTypes")) || {};
       const days = JSON.parse(localStorage.getItem("days")) || {};
-      const deadlines = JSON.parse(localStorage.getItem("deadlines")) || [];
+      const deadlines = JSON.parse(localStorage.getItem("deadlines")) || {};
+      deadlines["2/21/2027"] = { name: "End of Event", hours: goal, date: "2/21/2027" };
       let currentDayChosen = null;
+
       class Day {
         constructor(dayTypeUUID, date) {
           this.type = dayTypeUUID;
@@ -208,17 +304,27 @@
           this.color = dayTypes[dayTypeUUID].color;
         }
       }
+
       function determineHoursOnUnspecifiedDays() {
-        let hours = sortLogs("descending")[0].hours;
+        let hours = sortLogs("descending")[0][1].hours;
+        console.log(hours);
         let predeterminedDays = 0;
-        const deadline = Date.parse(soonestDeadline());
+        const deadline = Date.parse(soonestDeadline().date);
         for (const d of Object.values(days)) {
-          hours += d.hours;
-          if (Date.parse(d.date) < deadline && Date.parse(d.date) > Date.parse(getCurrentDate()))
+          if (
+            Date.parse(d.date) < deadline &&
+            Date.parse(d.date) > Date.parse(getCurrentDate()) &&
+            d.type !== variableDayUUID
+          ) {
+            hours += d.hours;
             predeterminedDays += 1;
+          }
         }
+        console.log(hours);
         const hoursNeeded = goal - hours;
+        console.log(hoursNeeded);
         const daysLeft = (deadline - Date.parse(getCurrentDate())) / (24 * 60 * 60 * 1000);
+        console.log(deadline);
         if (daysLeft <= predeterminedDays) return { valid: false, days: null, hours: null };
         const validDays = daysLeft - predeterminedDays;
         const hoursPerDay = hoursNeeded / validDays;
@@ -228,19 +334,22 @@
           d <= deadline;
           d += 24 * 60 * 60 * 1000
         ) {
-          if (!days[convertToDate(d)]) daysToBeFilled.push(convertToDate(d));
+          if (!days[convertToDate(d)] || days[convertToDate(d)].type === variableDayUUID)
+            daysToBeFilled.push(convertToDate(d));
         }
         return { valid: true, days: daysToBeFilled, hours: hoursPerDay };
       }
+
       function soonestDeadline(d = deadlines) {
         // I actually wrote this (almost) on my own, only part I used AI for was debugging, cause im kinda stupid and didn't realize
         // it needed to be > instead of < in the filter
-        return d
+        return Object.values(d)
           .filter((v) => {
-            return Date.parse(v) > Date.parse(getCurrentDate());
+            return Date.parse(v.date) > Date.parse(getCurrentDate());
           })
           .sort((a, b) => Date.parse(a) - Date.parse(b))[0];
       }
+
       function renderCalendar() {
         const startDate = "11/1/2026";
         const currentDate = getCurrentDate();
@@ -267,17 +376,28 @@
           el.textContent = "0 hours";
           if (days[convertToDate(date)] && date >= Date.parse(currentDate)) {
             div.style.backgroundColor = days[convertToDate(date)].color;
-            el.textContent = days[convertToDate(date)].hours + " hours";
+            el.textContent = Math.round(days[convertToDate(date)].hours * 10) / 10 + " hours";
           } else if (date < Date.parse(currentDate)) {
             div.style.backgroundColor = "rgb(104, 225, 104)";
             el.textContent = latestLogEntryHours + " hours";
           }
+          if (deadlines[convertToDate(date)]) {
+            const h4 = getEl("date-" + date);
+            h4.textContent = "DEADLINE!";
+            el.textContent = `${deadlines[convertToDate(date)].hours} hours needed for ${deadlines[convertToDate(date)].name}!`;
+            el.classList.remove("transparent");
+            div.style.backgroundColor = "red";
+          }
         }
+        saveValues();
       }
+
       function exitPopup(type) {
         getEl(type + "Popup").classList.add("hidden");
       }
+
       let currentToolType = null;
+
       function useCalendarTool(type) {
         currentToolType = type;
         for (const p of ["assign", "create", "reset"]) {
@@ -294,11 +414,13 @@
         saveValues();
         renderCalendar();
       }
+
       function getDay(d) {
         const [month, day, year] = d.split("/").filter(Boolean); // split into 3 variables
         const date = new Date(year, month - 1, day); // Turn the month day and year into an actual date
         return getDayInfo(date.getDay()); // now turn it into an actual day of the week, 0 - 6
       }
+
       function getDayInfo(num) {
         return {
           num: num,
@@ -306,6 +428,7 @@
           abr: "sun,mon,tue,wed,thu,fri,sat".split(",")[num],
         };
       }
+
       for (const [month, dayCount, startDate] of [
         ["november", 30, "11/1/2026"],
         ["december", 31, "12/1/2026"],
@@ -341,6 +464,8 @@
           infoDiv.appendChild(name);
           infoDiv.appendChild(date);
           div.appendChild(infoDiv);
+
+          date.id = "date-" + Date.parse(dstring);
 
           infoDiv.classList.add("calendarInfo");
 
@@ -402,7 +527,7 @@
         const date = getEl("log-date").value;
         const hours = Number(getEl("log-hours").value);
         logs[date] = { date, hours };
-        getEl("log-date").value = "";
+        getEl("log-date").value = getCurrentDate();
         getEl("log-hours").value = 0;
         saveValues();
         renderLogsAndGraph();
@@ -525,15 +650,6 @@
         const hours = Object.values(logs).sort((a, b) => b.hours - a.hours)[0]?.hours || 0;
         getEl("goal-label").textContent = hours + " hours out of " + goal + " hours";
         getEl("goal-bar").style.setProperty("--fill", Math.round((hours / goal) * 100) + "%");
-      }
-      function saveValues() {
-        goal = getEl("goal").value;
-        localStorage.setItem("goal", goal || 100);
-        localStorage.setItem("logs", JSON.stringify(logs));
-        localStorage.setItem("dayTypes", JSON.stringify(dayTypes));
-        localStorage.setItem("days", JSON.stringify(days));
-        localStorage.setItem("deadlines", JSON.stringify(deadlines));
-        updateRenderedValues();
       }
       updateRenderedValues();
       function switchPage(p) {
