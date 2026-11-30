@@ -276,18 +276,23 @@
             } else {
               if (item.max_per_user === null) {
                 if (confirm(`Would you like to set your final goal to the ${item.name}, which costs ${costTxt + " stamps"} (~${Math.round((costTxt / 30) * 100) / 100} hours) per unit?`)) {
-                  const count = Math.max(0, prompt("How many would you like to buy? (no limit)", 1));
+                  const raw = prompt("How many would you like to buy? (no limit)", 1);
+                  if (raw === null) return;
+                  const count = Math.max(0, Number(raw));
                   if (item.sale && prompt(`This item is on sale, so this goal may be innacurate. Enter "Y" if you would like the goal to be set at the full (non-sale) price.`, "Y").toLowerCase() === "y") {
                     costTxt = item.sale.full_price;
                     console.log(costTxt);
                   }
-                  if (typeof count !== "number") return;
+                  if (isNaN(count)) return;
                   goal = (Math.round((costTxt / 30) * 100) / 100) * count;
                   goalUpdated(false);
                 }
               } else {
                 if (confirm(`Would you like to set your final goal to the ${item.name}, which costs ${costTxt + " stamps"} (~${Math.round((costTxt / 30) * 100) / 100} hours) per unit?`)) {
-                  const count = Math.max(0, Math.min(item.max_per_user, prompt("How many would you like to buy? (limit of " + item.max_per_user + ")", 1)));
+                  const raw = prompt("How many would you like to buy? (limit of " + item.max_per_user + ")", 1);
+                  if (raw === null) return;
+                  const count = Math.max(0, Math.min(item.max_per_user, Number(raw)));
+                  if (isNaN(count)) return;
                   if (item.sale && prompt(`This item is on sale, so this goal may be innacurate. Enter "Y" if you would like the goal to be set at the full (non-sale) price.`, "Y").toLowerCase() === "y") {
                     costTxt = item.sale.full_price;
                   }
@@ -331,8 +336,8 @@
         const name = getEl("deadline-creation-name").value;
         const hoursNeeded = Number(getEl("deadline-creation-hours").value);
         const date = convertToDate(parseDate(getEl("deadline-creation-date").value));
+        if (isNaN(parseDate(getEl("deadline-creation-date").value))) return;
         deadlines[date] = { name, hours: hoursNeeded, date };
-        renderCalendar();
         saveValues();
       }
 
@@ -409,7 +414,6 @@
         for (const day of unspecifiedDays.days) {
           days[day] = new Day(variableDayUUID, day);
         }
-        renderCalendar();
         saveValues();
       }
 
@@ -499,7 +503,7 @@
         const daysLeft = (parseDate(endDate) - parseDate(startDate)) / (24 * 60 * 60 * 1000);
         let latestLogEntryHours = 0;
         for (let i = 0; i <= Math.round(daysLeft); i++) {
-          const date = parseDate(new Date(2026, 10, 1 + i).toLocaleDateString("en-US"));
+          const date = parseDate("11/1/2026") + 24 * 60 * 60 * 1000 * i;
           // needs new Date and all because nov 1 was daylight savings and so it's messed up
           const el = getEl("hours-" + date);
           if (logs[convertToDate(date)] && logs[convertToDate(date)]?.hours >= latestLogEntryHours) {
@@ -528,7 +532,7 @@
             div.style.backgroundColor = "red";
           } else {
             const h4 = getEl("date-" + date);
-            h4.texContent = h4.dataset.dayOfMonth;
+            h4.textContent = h4.dataset.dayOfMonth;
           }
         }
         if (runSave) saveValues();
@@ -560,7 +564,6 @@
           selection2.add(new Option(`${day.name} - ${day.hours} hours`, day.uuid));
         }
         saveValues();
-        renderCalendar();
       }
 
       function getDay(d) {
@@ -658,11 +661,9 @@
               this.style.backgroundColor = currentDayChosen.color;
               hours.textContent = currentDayChosen.hours + " hours";
               hours.style.color = "black";
-              renderCalendar();
               saveValues();
             } else if (currentToolType === "reset") {
               delete days[dstring];
-              renderCalendar();
               saveValues();
             }
           });
@@ -677,6 +678,8 @@
 
     <script>
       function log() {
+        if (isNaN(parseDate(getEl("log-date").value))) return;
+
         const date = convertToDate(parseDate(getEl("log-date").value));
         if (logs[date] && !confirm("This date already has a log, overwrite it?")) return;
         if (date.split("/").filter(Boolean).length !== 3) return;
@@ -758,7 +761,8 @@
           const e = slogs[i];
           const d = e.date;
           const h = e.hours;
-          const y = Math.round(startY + (graph.height - startY * 2) * (h / maxHours));
+          const ratio = maxHours <= 0 ? 0 : h / maxHours;
+          const y = Math.round(startY + (graph.height - startY * 2) * ratio);
           if (i < slogs.length - 1) {
             const ds = (maxDate - minDate) / (24 * 60 * 60 * 1000);
             const dfs = (parseDate(d) - minDate) / (24 * 60 * 60 * 1000);
@@ -766,7 +770,8 @@
 
             const x = Math.round(startX + (graph.width - startX * 2) * (dfs / ds));
             const nx = Math.round(startX + (graph.width - startX * 2) * (ndfs / ds));
-            line(x, y, nx, Math.round(startY + (graph.height - startY * 2) * (slogs[i + 1].hours / maxHours)));
+            const nratio = maxHours <= 0 ? 0 : slogs[i + 1].hours / maxHours;
+            line(x, y, nx, Math.round(startY + (graph.height - startY * 2) * nratio));
           }
         }
 

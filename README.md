@@ -4,6 +4,7 @@
 
 | Commit                          | Hours Gained | Total | Notes                                                                                                                                             |
 | ------------------------------- | ------------ | ----- | ------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Bugfixes p4                     | 0.5          | 13.7  | It's actually ready to ship now, trust                                                                                                            |
 | Shop intergration & bugfixes p3 | 1.8          | 13.2  | A really cool feature, shop intergration, I'm also planning to ask the orgs if I can fetch the shop data to keep the list live                    |
 | Bugfixes p2                     | 0.3          | 11.4  | Most bugs fixed, yay!                                                                                                                             |
 | Bugfixes + QoL + Editing        | 1.8          | 11.1  | A lot more bugs to go...                                                                                                                          |
@@ -16,13 +17,9 @@
 
 [GitHub Page](https://git-huber123.github.io/crossroads-grant-calculator/index.html)
 
-[Itch.io Page]()
-
 ### Description
 
-I created this calculator because I didn't want to keep on trying to figure out
-how much progress I had with my goal, and because I might as well make a project
-out of it, no?
+A calculator that lets you do lots of cool things - you can set custom day types, such as "weekend", and assign them custom hour amounts, such as giving weekends 3 hours, and then have the calculator calculate how many hours you'll need on unspecified days to get the goal. You can also set multiple deadlines besides the end-of-event date. It also lets you log hours so the planner is up-to-date on how many hours you have, see your past progress in a graph, edit your day types, and has a shop section where you can pick your goal based on an item that comes directly from the shop, instead of having to switch tabs and manually calculate the hour count.
 
 ## Shop page
 
