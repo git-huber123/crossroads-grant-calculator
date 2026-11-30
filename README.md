@@ -4,6 +4,7 @@
 
 | Commit                          | Hours Gained | Total | Notes                                                                                                                                             |
 | ------------------------------- | ------------ | ----- | ------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Bugfix (singular) p5            | 0.1          | 13.8  | Really ready this time trust x2                                                                                                                   |
 | Bugfixes p4                     | 0.5          | 13.7  | It's actually ready to ship now, trust                                                                                                            |
 | Shop intergration & bugfixes p3 | 1.8          | 13.2  | A really cool feature, shop intergration, I'm also planning to ask the orgs if I can fetch the shop data to keep the list live                    |
 | Bugfixes p2                     | 0.3          | 11.4  | Most bugs fixed, yay!                                                                                                                             |

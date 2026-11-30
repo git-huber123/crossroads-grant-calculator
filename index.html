@@ -271,7 +271,7 @@
                   costTxt = item.sale.full_price;
                 }
                 goal = Math.round((costTxt / 30) * 100) / 100;
-                goalUpdated(false);
+                goalUpdated(false, true);
               }
             } else {
               if (item.max_per_user === null) {
@@ -285,7 +285,7 @@
                   }
                   if (isNaN(count)) return;
                   goal = (Math.round((costTxt / 30) * 100) / 100) * count;
-                  goalUpdated(false);
+                  goalUpdated(false, true);
                 }
               } else {
                 if (confirm(`Would you like to set your final goal to the ${item.name}, which costs ${costTxt + " stamps"} (~${Math.round((costTxt / 30) * 100) / 100} hours) per unit?`)) {
@@ -298,7 +298,7 @@
                   }
                   if (typeof count !== "number") return;
                   goal = (Math.round((costTxt / 30) * 100) / 100) * count;
-                  goalUpdated(false);
+                  goalUpdated(false, true);
                 }
               }
             }
@@ -323,8 +323,9 @@
         getEl("day-creation-name").dataset.override = true;
       }
 
-      function goalUpdated(updateDirectly = true) {
+      function goalUpdated(updateDirectly = true, pushToEl = true) {
         if (updateDirectly) goal = Number(getEl("goal").value);
+        if (pushToEl) getEl("goal").value = goal;
         deadlines["2/21/2027"].hours = goal;
         saveValues();
         if (sortLogs().length <= 0) return;
