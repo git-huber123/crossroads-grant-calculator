@@ -271,6 +271,8 @@
                   costTxt = item.sale.full_price;
                 }
                 goal = Math.round((costTxt / 30) * 100) / 100;
+                deadlines["2/21/2027"].hours = Math.round((costTxt / 30) * 100) / 100;
+                deadlines["2/21/2027"].name = "END OF EVENT (" + item.name + ")";
                 goalUpdated(false, true);
               }
             } else {
@@ -285,6 +287,8 @@
                   }
                   if (isNaN(count)) return;
                   goal = (Math.round((costTxt / 30) * 100) / 100) * count;
+                  deadlines["2/21/2027"].hours = (Math.round((costTxt / 30) * 100) / 100) * count;
+                  deadlines["2/21/2027"].name = "END OF EVENT (" + item.name + ")";
                   goalUpdated(false, true);
                 }
               } else {
@@ -298,6 +302,8 @@
                   }
                   if (typeof count !== "number") return;
                   goal = (Math.round((costTxt / 30) * 100) / 100) * count;
+                  deadlines["2/21/2027"].hours = (Math.round((costTxt / 30) * 100) / 100) * count;
+                  deadlines["2/21/2027"].name = "END OF EVENT (" + item.name + ")";
                   goalUpdated(false, true);
                 }
               }
@@ -520,15 +526,16 @@
           el.textContent = "0 hours";
           if (days[convertToDate(date)] && date > parseDate(currentDate)) {
             div.style.backgroundColor = days[convertToDate(date)].color;
-            el.textContent = Math.round(days[convertToDate(date)].hours * 100) / 100 + " hours";
+            el.textContent = `${Math.round(getTotalHoursUntilDeadline(date + 24 * 60 * 60 * 1000))} hours (+ ${Math.round(days[convertToDate(date)].hours * 100) / 100})`;
+            // `${getTotalHoursUntilDeadline(date)} hours (+ ${Math.round(days[convertToDate(date)].hours * 100) / 100})`
           } else if (date <= parseDate(currentDate)) {
             div.style.backgroundColor = "rgb(104, 225, 104)";
             el.textContent = latestLogEntryHours + " hours";
           }
           if (deadlines[convertToDate(date)]) {
             const h4 = getEl("date-" + date);
-            h4.textContent = `${deadlines[convertToDate(date)].name.toUpperCase()} (deadline)!`;
-            el.textContent = `${getTotalHoursUntilDeadline(date)} hours planned, ${deadlines[convertToDate(date)].hours} hours needed!`;
+            h4.textContent = `${deadlines[convertToDate(date)].name.toUpperCase()}!`;
+            el.textContent = `${Math.round(getTotalHoursUntilDeadline(date))} planned of ${deadlines[convertToDate(date)].hours} hours!`;
             el.classList.remove("transparent");
             div.style.backgroundColor = "red";
           } else {
